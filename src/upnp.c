@@ -348,52 +348,63 @@ int upnp_impl_query_control_url(upnp_impl_t *impl, timestamp_t end_timestamp) {
 		return PROTOCOL_ERR_NETWORK_FAILED;
 	}
 
+	size_t service_size = response.body_size + 1;
+	char *service = malloc(service_size);
+	if (!service) {
+		PLUM_LOG_WARN("Failed to allocate memory for UPnP service description");
+		http_free(&response);
+		return PROTOCOL_ERR_INSUFF_RESOURCES;
+	}
+
 	// Try to find WANIPConnection:2
 	const char *serviceType = "urn:schemas-upnp-org:service:WANIPConnection:2";
-	const char *service =
-	    xml_find_matching_child(response.body, "service", "serviceType", serviceType);
-	if (service) {
+	int service_len = xml_find_matching_child(response.body, "service", "serviceType",
+	                                          serviceType, service, service_size);
+	if (service_len > 0) {
         impl->service = "WANIPConnection";
 		impl->version = 2;
 	}
-	if (!service) {
+	if (service_len <= 0) {
         // Try to find WANPPPConnection:2
         serviceType = "urn:schemas-upnp-org:service:WANPPPConnection:2";
-        service =
-            xml_find_matching_child(response.body, "service", "serviceType", serviceType);
-        if (service) {
+        service_len = xml_find_matching_child(response.body, "service", "serviceType",
+                                              serviceType, service, service_size);
+        if (service_len > 0) {
             impl->service = "WANPPPConnection";
             impl->version = 2;
         }
 	}
-	if (!service) {
+	if (service_len <= 0) {
 		// Try to find WANIPConnection:1
 		serviceType = "urn:schemas-upnp-org:service:WANIPConnection:1";
-		service =
-			xml_find_matching_child(response.body, "service", "serviceType", serviceType);
-		if (service) {
+		service_len = xml_find_matching_child(response.body, "service", "serviceType",
+		                                      serviceType, service, service_size);
+		if (service_len > 0) {
             impl->service = "WANIPConnection";
 			impl->version = 1;
 		}
 	}
-	if (!service) {
+	if (service_len <= 0) {
 		// Try to find WANPPPConnection:1
 		serviceType = "urn:schemas-upnp-org:service:WANPPPConnection:1";
-		service =
-			xml_find_matching_child(response.body, "service", "serviceType", serviceType);
-		if (service) {
+		service_len = xml_find_matching_child(response.body, "service", "serviceType",
+		                                      serviceType, service, service_size);
+		if (service_len > 0) {
             impl->service = "WANPPPConnection";
 			impl->version = 1;
 		}
 	}
-    if (!service) {
+    if (service_len <= 0) {
         PLUM_LOG_WARN("WANIPConnection not found in UPnP-IGD services");
+        free(service);
         http_free(&response);
         return PROTOCOL_ERR_PROTOCOL_FAILED;
     }
 
 	char control_url[HTTP_MAX_URL_LEN];
-	if (xml_extract(service, "controlURL", control_url, HTTP_MAX_URL_LEN) <= 0) {
+	int control_url_len = xml_extract(service, "controlURL", control_url, HTTP_MAX_URL_LEN);
+	free(service);
+	if (control_url_len <= 0) {
 		PLUM_LOG_WARN("Missing control URL for UPnP-IGN service");
 		http_free(&response);
 		return PROTOCOL_ERR_PROTOCOL_FAILED;
