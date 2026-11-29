@@ -206,7 +206,7 @@ static int http_perform_rec(const http_request_t *request, http_response_t *resp
 			else
 				strcpy(new_url, location);
 		}
-		if (len > 0 && len <= HTTP_MAX_URL_LEN) {
+		if (len > 0 && len < HTTP_MAX_URL_LEN) {
 			PLUM_LOG_DEBUG("Got HTTP redirection to %s", new_url);
 			http_request_t new_request = *request;
 			new_request.url = new_url;
