@@ -594,6 +594,7 @@ int upnp_impl_map(upnp_impl_t *impl, plum_ip_protocol_t protocol, uint16_t exter
 		if (xml_extract(response.body, "errorCode", error_code_buffer, 10) <= 0 ||
 		    (error_code = atoi(error_code_buffer)) <= 0) {
 			PLUM_LOG_WARN("Got unknown UPnP error");
+			http_free(&response);
 			return PROTOCOL_ERR_PROTOCOL_FAILED;
 		}
 
@@ -670,6 +671,7 @@ int upnp_impl_unmap(upnp_impl_t *impl, plum_ip_protocol_t protocol, uint16_t ext
 		if (xml_extract(response.body, "errorCode", error_code_buffer, 10) <= 0 ||
 		    (error_code = atoi(error_code_buffer)) <= 0) {
 			PLUM_LOG_WARN("Got unknown UPnP error");
+			http_free(&response);
 			return PROTOCOL_ERR_PROTOCOL_FAILED;
 		}
 
