@@ -37,16 +37,18 @@ static int http_perform_rec(const http_request_t *request, http_response_t *resp
 	if (!path)
 		path = url + url_len;
 
+	const char *host_begin = url + scheme_len;
+	size_t host_len = (size_t)(path - host_begin);
 	char host[HTTP_MAX_HOST_LEN];
-	int host_len = (int)(path - (url + scheme_len));
-	if (snprintf(host, HTTP_MAX_HOST_LEN, "%.*s", host_len, url + scheme_len) != host_len) {
+	if (host_len == 0 || host_len >= sizeof(host)) {
 		PLUM_LOG_WARN("Failed to retrieve HTTP host from URL");
 		return ret;
 	}
+	snprintf(host, sizeof(host), "%.*s", (int)host_len, host_begin);
 
 	// Keep the original "host[:port]" string for the Host header before stripping the port
 	char host_header[HTTP_MAX_HOST_LEN];
-	memcpy(host_header, host, host_len + 1);
+	strcpy(host_header, host);
 
 	const char *service;
 	char *separator = strchr(host, ':');
@@ -204,7 +206,7 @@ static int http_perform_rec(const http_request_t *request, http_response_t *resp
 			else
 				strcpy(new_url, location);
 		}
-		if (len > 0 && len <= HTTP_MAX_URL_LEN) {
+		if (len > 0 && len < HTTP_MAX_URL_LEN) {
 			PLUM_LOG_DEBUG("Got HTTP redirection to %s", new_url);
 			http_request_t new_request = *request;
 			new_request.url = new_url;

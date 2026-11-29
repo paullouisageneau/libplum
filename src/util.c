@@ -134,32 +134,34 @@ int xml_extract(const char *str, const char *tag, char *buffer, size_t size) {
     return ret;
 }
 
-const char *xml_find_matching_child(const char *str, const char *tag, const char *child_tag,
-                                    const char *child_value) {
-	if (*tag == '\0' || *child_tag == '\0')
-		return NULL;
+int xml_find_matching_child(const char *str, const char *tag, const char *child_tag,
+                            const char *child_value, char *buffer, size_t size) {
+	if (!buffer || size == 0 || *tag == '\0' || *child_tag == '\0')
+		return -1;
 
 	char before[PATTERN_BUFFER_SIZE];
 	int ret = snprintf(before, PATTERN_BUFFER_SIZE, "<%s>", tag);
 	if (ret < 0 || ret >= PATTERN_BUFFER_SIZE)
-		return NULL;
+		return -1;
 
 	char after[PATTERN_BUFFER_SIZE];
 	ret = snprintf(after, PATTERN_BUFFER_SIZE, "</%s>", tag);
 	if (ret < 0 || ret >= PATTERN_BUFFER_SIZE)
-		return NULL;
+		return -1;
 
 	char child_before[PATTERN_BUFFER_SIZE];
 	ret = snprintf(child_before, PATTERN_BUFFER_SIZE, "<%s>", child_tag);
 	if (ret < 0 || ret >= PATTERN_BUFFER_SIZE)
-		return NULL;
+		return -1;
 
 	char child_after[PATTERN_BUFFER_SIZE];
 	ret = snprintf(child_after, PATTERN_BUFFER_SIZE, "</%s>", child_tag);
 	if (ret < 0 || ret >= PATTERN_BUFFER_SIZE)
-		return NULL;
+		return -1;
 
     char *str2 = xml_remove_attributes(str);
+	if (!str2)
+		return -1;
 	const char *pos = str2;
 	while ((pos = my_find(pos, before, true))) {
 		pos += strlen(before);
@@ -177,13 +179,15 @@ const char *xml_find_matching_child(const char *str, const char *tag, const char
 				child_end = end;
 
 			if (strncmp(child_value, child_pos, child_end - child_pos) == 0) {
+				// pos points into str2, so copy the match to the caller's buffer
+				int len = snprintf(buffer, size, "%.*s", (int)(end - pos), pos);
                 free(str2);
-				return pos;
+				return len >= 0 && (size_t)len < size ? len : -1;
             }
 		}
 	}
     free(str2);
 
-	return NULL;
+	return -1;
 }
 

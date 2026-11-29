@@ -484,7 +484,7 @@ int pcp_impl_map(pcp_impl_t *impl, const client_mapping_t *mapping, protocol_map
 		// RFC 6887: The PCP client SHOULD renew the mapping before its expiry time; otherwise, it
 		// will be removed by the PCP server. To reduce the risk of inadvertent synchronization of
 		// renewal requests, a random jitter component should be included.
-		if (response_lifetime > 0) {
+		if (lifetime > 0) {
 			timediff_t expiry_delay = (timediff_t)lifetime * 1000;
 			timediff_t refresh_delay = expiry_delay / 2 + plum_rand32() % (expiry_delay / 4);
 			PLUM_LOG_VERBOSE("Renewing mapping in %us", (unsigned int)(refresh_delay / 1000));
